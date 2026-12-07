@@ -82,9 +82,16 @@ rutasInventario.put('/ubicaciones/:id', async (req, res) => {
   res.json({ id, nombre });
 });
 
-/** Los productos que la usaban quedan sin ubicación (ON DELETE SET NULL). */
+/** Solo se puede borrar si ningún producto la usa: todo producto debe tener ubicación. */
 rutasInventario.delete('/ubicaciones/:id', async (req, res) => {
-  const [r] = await pool.query('DELETE FROM ubicaciones WHERE id = ?', [idRequerido(req.params.id)]);
+  const id = idRequerido(req.params.id);
+  const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM productos WHERE ubicacion_id = ?', [id]);
+  if (n > 0) {
+    throw conflicto(
+      `No se puede borrar: ${n} producto${n === 1 ? ' la usa' : 's la usan'}. Muévelos a otra ubicación primero.`,
+    );
+  }
+  const [r] = await pool.query('DELETE FROM ubicaciones WHERE id = ?', [id]);
   if (!r.affectedRows) throw noEncontrado('La ubicación ya no existe.');
   res.status(204).end();
 });
@@ -93,8 +100,14 @@ rutasInventario.delete('/ubicaciones/:id', async (req, res) => {
 
 const nombreProducto = (v) => texto(v, { campo: 'El nombre del producto', max: 200, obligatorio: true });
 
+/** La ubicación es obligatoria en todo producto. */
+function ubicacionRequerida(valor) {
+  const id = idOpcional(valor);
+  if (id === null) throw malaPeticion('Selecciona la ubicación del producto.');
+  return id;
+}
+
 async function verificarUbicacion(con, ubicacionId) {
-  if (ubicacionId === null) return;
   const [[u]] = await con.query('SELECT id FROM ubicaciones WHERE id = ?', [ubicacionId]);
   if (!u) throw malaPeticion('La ubicación seleccionada ya no existe.');
 }
@@ -107,7 +120,7 @@ rutasInventario.get('/productos', async (_req, res) => {
 /** Crea el producto y, si hay cantidad inicial, registra la entrada correspondiente. */
 rutasInventario.post('/productos', async (req, res) => {
   const nombre = nombreProducto(req.body?.nombre);
-  const ubicacionId = idOpcional(req.body?.ubicacionId);
+  const ubicacionId = ubicacionRequerida(req.body?.ubicacionId);
   const cantidad = Number(req.body?.cantidadInicial ?? 0);
   if (!Number.isInteger(cantidad) || cantidad < 0) throw malaPeticion('La cantidad inicial no es válida.');
 
@@ -134,7 +147,7 @@ rutasInventario.post('/productos', async (req, res) => {
 rutasInventario.put('/productos/:id', async (req, res) => {
   const id = idRequerido(req.params.id);
   const nombre = nombreProducto(req.body?.nombre);
-  const ubicacionId = idOpcional(req.body?.ubicacionId);
+  const ubicacionId = ubicacionRequerida(req.body?.ubicacionId);
   await verificarUbicacion(pool, ubicacionId);
   const [r] = await pool.query('UPDATE productos SET nombre = ?, ubicacion_id = ?, actualizado = ? WHERE id = ?', [
     nombre,

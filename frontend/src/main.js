@@ -332,8 +332,13 @@ el.ubics.addEventListener('click', async (e) => {
       await db.guardarUbicacion({ id: u.id, nombre });
     } else {
       const n = estado.productos.filter((p) => p.ubicacionId === u.id).length;
-      const aviso = n ? `\n${n} producto${n === 1 ? '' : 's'} quedará${n === 1 ? '' : 'n'} sin ubicación.` : '';
-      if (!confirm(`¿Borrar la ubicación "${u.nombre}"?${aviso}`)) return;
+      if (n) {
+        return mostrarError(
+          el.ubicError,
+          `No se puede borrar "${u.nombre}": ${n} producto${n === 1 ? ' la usa' : 's la usan'}. Muévelos a otra ubicación primero.`,
+        );
+      }
+      if (!confirm(`¿Borrar la ubicación "${u.nombre}"?`)) return;
       await db.borrarUbicacion(u.id);
     }
     mostrarError(el.ubicError, null);
@@ -400,7 +405,7 @@ let ubicPrevia = '';
 
 function llenarSelectUbicacion(valor) {
   el.ubicacion.innerHTML =
-    '<option value="">Sin ubicación</option>' +
+    '<option value="" disabled>Selecciona una ubicación…</option>' +
     estado.ubicaciones.map((u) => `<option value="${esc(u.id)}">${esc(u.nombre)}</option>`).join('') +
     `<option value="${NUEVA_UBIC}">＋ Agregar ubicación…</option>`;
   el.ubicacion.value = valor;
@@ -414,6 +419,8 @@ function cerrarUbicInline() {
 }
 
 el.ubicacion.addEventListener('change', () => {
+  el.ubicacion.classList.remove('error');
+  mostrarError(el.prodError, null);
   if (el.ubicacion.value !== NUEVA_UBIC) {
     ubicPrevia = el.ubicacion.value;
     return cerrarUbicInline();
@@ -460,6 +467,11 @@ el.formProd.addEventListener('submit', async (e) => {
     el.nombre.classList.add('error');
     el.nombre.focus();
     return;
+  }
+  if (!ubicacionId) {
+    el.ubicacion.classList.add('error');
+    el.ubicacion.focus();
+    return mostrarError(el.prodError, 'Selecciona la ubicación del producto.');
   }
 
   ocupado(el.formProd, async () => {

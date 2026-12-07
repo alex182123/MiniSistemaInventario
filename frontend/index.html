@@ -28,6 +28,9 @@
         <input id="acceso-clave" type="password" autocomplete="current-password" />
         <p id="acceso-error" class="msg-error" hidden></p>
         <button id="acceso-enviar" class="primary" type="submit">Entrar</button>
+        <p class="aviso-legal">
+          Sistema de uso no comercial. No se vende ni se distribuye de ninguna manera.
+        </p>
       </form>
     </section>
 
@@ -85,6 +88,10 @@
       <ul id="ubics" class="lista"></ul>
       <p id="ubics-vacio" class="vacio" hidden>Aún no hay ubicaciones registradas.</p>
     </section>
+
+    <footer class="aviso-legal">
+      Sistema de uso no comercial. No se vende ni se distribuye de ninguna manera.
+    </footer>
 
     <button id="btn-nuevo" class="fab" type="button" aria-label="Agregar producto">+</button>
 
@@ -169,8 +176,8 @@
         <p id="ocr-estado" class="ocr-estado" hidden></p>
         <div id="ocr-chips" class="chips"></div>
 
-        <label for="ubicacion">Ubicación <span class="opt">(opcional)</span></label>
-        <select id="ubicacion"></select>
+        <label for="ubicacion">Ubicación</label>
+        <select id="ubicacion" required></select>
         <div id="ubic-inline" class="row ubic-inline" hidden>
           <input id="ubic-inline-nombre" type="text" autocomplete="off" placeholder="Nombre de la nueva ubicación" />
           <button id="ubic-inline-ok" class="primary" type="button">Agregar</button>

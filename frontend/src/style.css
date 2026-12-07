@@ -456,3 +456,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .ghost.icono { width: 40px; padding: 0; display: grid; place-items: center; }
 .girando svg { animation: girar 0.8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
+
+/* Aviso de uso no comercial */
+.aviso-legal { margin: 24px 16px 0; text-align: center; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+.acceso-card .aviso-legal { margin: 18px 0 0; }
