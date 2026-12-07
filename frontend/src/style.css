@@ -451,3 +451,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .top, .vista { max-width: 860px; margin-left: auto; margin-right: auto; }
   .fab { right: calc(50% - 430px + 20px); }
 }
+
+/* Botón actualizar */
+.ghost.icono { width: 40px; padding: 0; display: grid; place-items: center; }
+.girando svg { animation: girar 0.8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }

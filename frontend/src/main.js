@@ -132,10 +132,22 @@ async function cargar() {
       db.listarMovimientos(),
     ]);
     render();
+    return true;
   } catch (err) {
     if (err.status !== 401) toast(err.message);
+    return false;
   }
 }
+
+// Botón "Actualizar": vuelve a pedir todo al servidor para ver cambios de otros dispositivos.
+const btnRefrescar = $('#btn-refrescar');
+btnRefrescar.addEventListener('click', async () => {
+  if (btnRefrescar.classList.contains('girando')) return;
+  btnRefrescar.classList.add('girando');
+  const ok = await cargar();
+  btnRefrescar.classList.remove('girando');
+  if (ok) toast('Datos actualizados.');
+});
 
 // ---------- Navegación ----------
 
