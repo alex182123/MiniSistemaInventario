@@ -5,10 +5,9 @@ Inventario compartido para web y móvil: los mismos datos desde cualquier dispos
 ```
 frontend/     PWA (Vite, JS)
 backend/      API REST (Node + Express + mysql2)
-  src/app.js    la app de Express (compartida)
+  src/app.js    la app de Express (la usa Vercel; exporta la app)
   src/server.js servidor para desarrollo local y Render
-api/index.js  función serverless de Vercel (usa backend/src/app.js)
-vercel.json   despliegue en Vercel: frontend + /api en un solo proyecto
+vercel.json   despliegue en Vercel: dos servicios (frontend y API) en un solo proyecto y dominio
 render.yaml   alternativa: backend en Render
 
 Base de datos: MySQL/MariaDB (XAMPP) en local, TiDB Cloud en producción.
@@ -74,7 +73,7 @@ git push -u origin main
 ### 3. Proyecto en Vercel
 
 1. https://vercel.com/new → importa el repositorio.
-2. **Root Directory:** déjalo en la raíz del repositorio (`./`). `vercel.json` ya define instalación, build y la función `/api`.
+2. **Root Directory:** déjalo en la raíz del repositorio (`./`). Vercel lee `vercel.json` y crea dos servicios: `frontend` (Vite) y `mini-inventario-api` (Express, desde `backend/src/app.js`). Las rutas `/api/*` van a la API y el resto al frontend.
 3. **Environment Variables:**
 
    | Variable | Valor |

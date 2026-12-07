@@ -1,4 +1,4 @@
-// Servidor tradicional: desarrollo local y Render. En Vercel se usa api/index.js.
+// Servidor tradicional: desarrollo local y Render. En Vercel se usa app.js directamente.
 import app from './app.js';
 import { config } from './config.js';
 import { asegurarBd } from './db.js';

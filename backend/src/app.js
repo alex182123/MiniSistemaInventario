@@ -7,7 +7,7 @@ import { ErrorApi } from './errores.js';
 import { rutasAuth, rutasUsuarios } from './rutas/auth.js';
 import { rutasInventario } from './rutas/inventario.js';
 
-// App de Express sin app.listen(): la usan server.js (local / Render) y api/index.js (Vercel).
+// App de Express sin app.listen(): la usan server.js (local / Render) y Vercel (servicio Express).
 const app = express();
 app.set('trust proxy', 1); // detrás del proxy de Vercel/Render (necesario para el límite de intentos de login)
 app.disable('x-powered-by');
@@ -33,15 +33,22 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
+const api = express.Router();
+
 // Health check: comprueba también la conexión a la base de datos.
-app.get('/api/salud', async (_req, res) => {
+api.get('/salud', async (_req, res) => {
   await pool.query('SELECT 1');
   res.json({ ok: true });
 });
 
-app.use('/api/auth', rutasAuth);
-app.use('/api/usuarios', rutasUsuarios);
-app.use('/api', rutasInventario);
+api.use('/auth', rutasAuth);
+api.use('/usuarios', rutasUsuarios);
+api.use('/', rutasInventario);
+
+// Montada en /api (local, Render y Vercel) y también en la raíz,
+// por si el enrutamiento entre servicios de Vercel entrega la ruta sin el prefijo /api.
+app.use('/api', api);
+app.use('/', api);
 
 app.use((_req, _res, next) => next(new ErrorApi(404, 'Ruta no encontrada.')));
 

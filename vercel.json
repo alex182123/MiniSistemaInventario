@@ -1,11 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "npm ci --prefix frontend && npm ci --prefix backend",
-  "buildCommand": "npm run build --prefix frontend",
-  "outputDirectory": "frontend/dist",
-  "functions": {
-    "api/index.js": { "maxDuration": 10 }
+  "services": {
+    "mini-inventario-api": {
+      "root": "backend",
+      "framework": "express",
+      "buildCommand": "npm ci"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite"
+    }
   },
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "mini-inventario-api" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "frontend" }
+    }
+  ]
 }
