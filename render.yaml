@@ -1,0 +1,29 @@
+# Blueprint de Render: New > Blueprint > selecciona este repositorio.
+services:
+  - type: web
+    name: mini-inventario-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        sync: false # p. ej. gateway01.us-east-1.prod.aws.tidbcloud.com
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false # p. ej. 2abc123XYZ.root
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: inventario
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false # URL de Vercel, p. ej. https://mini-inventario.vercel.app

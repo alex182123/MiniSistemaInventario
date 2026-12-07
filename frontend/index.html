@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <title>Inventario</title>
+  </head>
+  <body>
+    <!-- ===== Acceso (login / configuración inicial) ===== -->
+    <section id="pantalla-acceso" class="acceso" hidden>
+      <form id="form-acceso" class="acceso-card" novalidate>
+        <img src="/icon.svg" alt="" width="56" height="56" />
+        <h1 id="acceso-titulo">Iniciar sesión</h1>
+        <p id="acceso-sub" class="sub"></p>
+        <div id="campo-nombre" hidden>
+          <label for="acceso-nombre">Tu nombre</label>
+          <input id="acceso-nombre" type="text" autocomplete="name" />
+        </div>
+        <label for="acceso-usuario">Usuario</label>
+        <input id="acceso-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" />
+        <label for="acceso-clave">Contraseña</label>
+        <input id="acceso-clave" type="password" autocomplete="current-password" />
+        <p id="acceso-error" class="msg-error" hidden></p>
+        <button id="acceso-enviar" class="primary" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <p id="cargando" class="cargando">Conectando con el servidor…</p>
+
+    <div id="app" hidden>
+    <header class="top">
+      <div>
+        <h1 id="vista-titulo">Inventario</h1>
+        <p id="resumen" class="sub"></p>
+      </div>
+      <div class="row">
+        <button id="btn-exportar" class="ghost" type="button" title="Exportar CSV">Exportar</button>
+        <button id="btn-cuenta" class="avatar" type="button" aria-label="Mi cuenta"></button>
+      </div>
+    </header>
+
+    <!-- ===== Productos ===== -->
+    <section id="vista-productos" class="vista">
+      <div class="barra">
+        <input id="buscar" type="search" placeholder="Buscar producto" autocomplete="off" />
+        <select id="filtro-ubic" aria-label="Filtrar por ubicación">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <ul id="lista" class="lista"></ul>
+      <p id="vacio" class="vacio" hidden></p>
+    </section>
+
+    <!-- ===== Movimientos ===== -->
+    <section id="vista-movimientos" class="vista" hidden>
+      <div class="barra">
+        <input id="buscar-mov" type="search" placeholder="Buscar producto o nota" autocomplete="off" />
+        <select id="filtro-motivo" aria-label="Filtrar por motivo de salida" hidden></select>
+      </div>
+      <div class="segmentado" role="radiogroup" aria-label="Tipo de movimiento">
+        <label><input type="radio" name="filtro-tipo" value="" checked /><span>Todos</span></label>
+        <label><input type="radio" name="filtro-tipo" value="entrada" /><span>Entradas</span></label>
+        <label><input type="radio" name="filtro-tipo" value="salida" /><span>Salidas</span></label>
+      </div>
+      <ul id="movs" class="lista"></ul>
+      <p id="movs-vacio" class="vacio" hidden></p>
+    </section>
+
+    <!-- ===== Ubicaciones ===== -->
+    <section id="vista-ubicaciones" class="vista" hidden>
+      <form id="form-ubic" class="barra" novalidate>
+        <input id="nueva-ubic" type="text" placeholder="Nueva ubicación (ej. Estante A)" autocomplete="off" />
+        <button class="primary" type="submit">Agregar</button>
+      </form>
+      <p id="ubic-error" class="msg-error" hidden></p>
+      <ul id="ubics" class="lista"></ul>
+      <p id="ubics-vacio" class="vacio" hidden>Aún no hay ubicaciones registradas.</p>
+    </section>
+
+    <button id="btn-nuevo" class="fab" type="button" aria-label="Agregar producto">+</button>
+
+    <nav class="tabs">
+      <button type="button" data-vista="productos" class="activa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2Zm0 2.2 6.6 3.3L12 10.8 5.4 7.5 12 4.2ZM5 9.1l6 3v7.6l-6-3V9.1Zm8 10.6v-7.6l6-3v7.6l-6 3Z"/></svg>
+        Productos
+      </button>
+      <button type="button" data-vista="movimientos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 3 7l4 4V8h11V6H7V3Zm10 10v3H6v2h11v3l4-4-4-4Z"/></svg>
+        Movimientos
+      </button>
+      <button type="button" data-vista="ubicaciones">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+        Ubicaciones
+      </button>
+    </nav>
+    </div>
+
+    <div id="toast" class="toast" role="status" popover="manual"></div>
+
+    <!-- ===== Diálogo: cuenta ===== -->
+    <dialog id="dlg-cuenta">
+      <div class="dlg-cuerpo">
+        <h2 id="cuenta-nombre"></h2>
+        <p id="cuenta-detalle" class="sub"></p>
+
+        <details class="seccion">
+          <summary>Cambiar mi contraseña</summary>
+          <form id="form-clave" novalidate>
+            <label for="clave-actual">Contraseña actual</label>
+            <input id="clave-actual" type="password" autocomplete="current-password" />
+            <label for="clave-nueva">Nueva contraseña</label>
+            <input id="clave-nueva" type="password" autocomplete="new-password" minlength="6" />
+            <p id="clave-msg" class="msg-error" hidden></p>
+            <button class="primary" type="submit">Cambiar contraseña</button>
+          </form>
+        </details>
+
+        <details id="seccion-usuarios" class="seccion" hidden>
+          <summary>Usuarios</summary>
+          <ul id="lista-usuarios" class="lista-usuarios"></ul>
+          <form id="form-usuario" novalidate>
+            <h3>Nuevo usuario</h3>
+            <label for="nu-nombre">Nombre</label>
+            <input id="nu-nombre" type="text" autocomplete="off" />
+            <label for="nu-usuario">Usuario</label>
+            <input id="nu-usuario" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <label for="nu-clave">Contraseña</label>
+            <input id="nu-clave" type="text" autocomplete="off" />
+            <label for="nu-rol">Rol</label>
+            <select id="nu-rol">
+              <option value="usuario">Usuario</option>
+              <option value="admin">Administrador (puede gestionar usuarios)</option>
+            </select>
+            <p id="nu-msg" class="msg-error" hidden></p>
+            <button class="primary" type="submit">Crear usuario</button>
+          </form>
+        </details>
+
+        <div class="acciones">
+          <button id="btn-salir" class="danger" type="button">Cerrar sesión</button>
+          <span class="flex"></span>
+          <button class="ghost" type="button" data-cerrar>Cerrar</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ===== Diálogo: producto ===== -->
+    <dialog id="dlg-producto">
+      <form novalidate>
+        <h2 id="prod-titulo">Nuevo producto</h2>
+
+        <label for="nombre">Nombre</label>
+        <div class="row">
+          <input id="nombre" type="text" autocomplete="off" autocapitalize="sentences" required />
+          <button id="btn-camara" class="icon" type="button" aria-label="Leer nombre con la cámara">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>
+          </button>
+          <input id="foto" type="file" accept="image/*" capture="environment" hidden />
+        </div>
+        <p id="ocr-estado" class="ocr-estado" hidden></p>
+        <div id="ocr-chips" class="chips"></div>
+
+        <label for="ubicacion">Ubicación <span class="opt">(opcional)</span></label>
+        <select id="ubicacion"></select>
+        <div id="ubic-inline" class="row ubic-inline" hidden>
+          <input id="ubic-inline-nombre" type="text" autocomplete="off" placeholder="Nombre de la nueva ubicación" />
+          <button id="ubic-inline-ok" class="primary" type="button">Agregar</button>
+          <button id="ubic-inline-cancelar" class="ghost" type="button" aria-label="Cancelar">✕</button>
+        </div>
+        <p id="ubic-inline-error" class="msg-error" hidden></p>
+
+        <div id="bloque-inicial">
+          <label for="cantidad-inicial">Cantidad inicial</label>
+          <div class="row stepper-form">
+            <button type="button" class="paso" data-paso="-1" data-para="cantidad-inicial" aria-label="Restar">−</button>
+            <input id="cantidad-inicial" type="number" inputmode="numeric" min="0" step="1" value="1" />
+            <button type="button" class="paso" data-paso="1" data-para="cantidad-inicial" aria-label="Sumar">+</button>
+          </div>
+        </div>
+
+        <div id="bloque-stock" hidden>
+          <div class="stock-card">
+            <div>
+              <span class="stock-label">Stock actual</span>
+              <strong id="stock-actual" class="stock-num">0</strong>
+            </div>
+            <div class="row">
+              <button type="button" class="btn-mov salida" data-mov-desde-form="salida">− Salida</button>
+              <button type="button" class="btn-mov entrada" data-mov-desde-form="entrada">+ Entrada</button>
+            </div>
+          </div>
+          <label>Últimos movimientos</label>
+          <ul id="historial" class="historial"></ul>
+        </div>
+
+        <p id="prod-error" class="msg-error" hidden></p>
+
+        <div class="acciones">
+          <button id="btn-borrar" class="danger" type="button" hidden>Borrar</button>
+          <span class="flex"></span>
+          <button class="ghost" type="button" data-cerrar>Cancelar</button>
+          <button class="primary" type="submit">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Diálogo: entrada / salida ===== -->
+    <dialog id="dlg-mov">
+      <form novalidate>
+        <h2 id="mov-titulo">Movimiento</h2>
+        <p id="mov-producto" class="sub"></p>
+
+        <div class="segmentado grande" role="radiogroup" aria-label="Tipo">
+          <label class="seg-salida"><input type="radio" name="mov-tipo" value="salida" /><span>− Salida</span></label>
+          <label class="seg-entrada"><input type="radio" name="mov-tipo" value="entrada" /><span>+ Entrada</span></label>
+        </div>
+
+        <label for="mov-cantidad">Cantidad</label>
+        <div class="row stepper-form">
+          <button type="button" class="paso" data-paso="-1" data-para="mov-cantidad" aria-label="Restar">−</button>
+          <input id="mov-cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" />
+          <button type="button" class="paso" data-paso="1" data-para="mov-cantidad" aria-label="Sumar">+</button>
+        </div>
+        <p id="mov-preview" class="hint"></p>
+
+        <div id="bloque-motivo">
+          <label for="mov-motivo">Motivo de salida</label>
+          <select id="mov-motivo" required></select>
+        </div>
+
+        <label for="mov-nota">Nota <span id="nota-opt" class="opt">(opcional)</span></label>
+        <input id="mov-nota" type="text" autocomplete="off" placeholder="Ej. factura, cliente, detalle" />
+
+        <p id="mov-error" class="msg-error" hidden></p>
+
+        <div class="acciones">
+          <span class="flex"></span>
+          <button class="ghost" type="button" data-cerrar>Cancelar</button>
+          <button class="primary" type="submit">Registrar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
