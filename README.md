@@ -3,10 +3,15 @@
 Inventario compartido para web y móvil: los mismos datos desde cualquier dispositivo.
 
 ```
-frontend/   PWA (Vite, JS) -> Vercel
-backend/    API REST (Node + Express + mysql2) -> Render
-            Base de datos: MySQL/MariaDB (XAMPP) en local, TiDB Cloud en producción
-render.yaml Blueprint de Render
+frontend/     PWA (Vite, JS)
+backend/      API REST (Node + Express + mysql2)
+  src/app.js    la app de Express (compartida)
+  src/server.js servidor para desarrollo local y Render
+api/index.js  función serverless de Vercel (usa backend/src/app.js)
+vercel.json   despliegue en Vercel: frontend + /api en un solo proyecto
+render.yaml   alternativa: backend en Render
+
+Base de datos: MySQL/MariaDB (XAMPP) en local, TiDB Cloud en producción.
 ```
 
 ## Funciones
@@ -43,7 +48,9 @@ Para probar desde el móvil en la misma Wi-Fi abre `http://<IP-de-tu-PC>:5173`; 
 
 ---
 
-## Despliegue
+## Despliegue en Vercel (recomendado)
+
+Frontend y API en **un solo proyecto de Vercel** y un solo dominio: la app llama a `/api` y no hace falta configurar CORS.
 
 ### 1. Subir a GitHub
 
@@ -62,35 +69,54 @@ git push -u origin main
 
 1. En https://tidbcloud.com crea un cluster **Serverless** (plan gratuito).
 2. Abre el cluster → **Connect** → *Connect With: General*. Genera la contraseña y anota **Host**, **Port** (4000), **User** (formato `xxxxxx.root`) y **Password**.
-3. No hace falta crear tablas: el backend crea la base `inventario` y las tablas al arrancar.
+3. No hace falta crear tablas: la API crea la base `inventario` y las tablas en su primera petición. Usa `CREATE ... IF NOT EXISTS`, así que **nunca borra ni modifica datos existentes**.
 
-### 3. Backend en Render
-
-1. https://dashboard.render.com → **New → Blueprint** → elige el repositorio. Render lee `render.yaml`.
-2. Completa las variables que pide:
-   - `DB_HOST`, `DB_USER`, `DB_PASSWORD`: los datos de TiDB.
-   - `CORS_ORIGINS`: déjalo pendiente hasta tener la URL de Vercel (paso 5).
-   - `JWT_SECRET` se genera solo.
-3. Al terminar, prueba `https://<tu-servicio>.onrender.com/api/salud` → `{"ok":true}`.
-
-El plan gratuito de Render apaga el servicio tras 15 minutos sin uso; la primera petición después tarda ~1 minuto (la app muestra «Conectando con el servidor…»).
-
-### 4. Frontend en Vercel
+### 3. Proyecto en Vercel
 
 1. https://vercel.com/new → importa el repositorio.
-2. **Root Directory:** `frontend`. Framework: Vite (se detecta solo).
-3. **Environment Variables:** `VITE_API_URL` = `https://<tu-servicio>.onrender.com` (sin barra final).
-4. Deploy.
+2. **Root Directory:** déjalo en la raíz del repositorio (`./`). `vercel.json` ya define instalación, build y la función `/api`.
+3. **Environment Variables:**
 
-### 5. Conectar ambos
+   | Variable | Valor |
+   |---|---|
+   | `DB_HOST` | host de TiDB |
+   | `DB_PORT` | `4000` |
+   | `DB_USER` | usuario de TiDB (`xxxxxx.root`) |
+   | `DB_PASSWORD` | contraseña de TiDB |
+   | `DB_NAME` | `inventario` |
+   | `DB_SSL` | `true` |
+   | `JWT_SECRET` | texto aleatorio largo (ver abajo) |
 
-En Render → tu servicio → **Environment**: `CORS_ORIGINS` = la URL de Vercel, p. ej. `https://mini-inventario.vercel.app` (varias separadas por coma). Guarda (Render redespliega).
+   Genera `JWT_SECRET` con:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+   No definas `VITE_API_URL` ni `CORS_ORIGINS`.
+4. Deploy. Comprueba `https://<tu-proyecto>.vercel.app/api/salud` → `{"ok":true}`.
 
-### 6. Primer uso
+> Si cambias variables de entorno después, haz **Redeploy** para que se apliquen.
 
-Abre la URL de Vercel **en cuanto termine el despliegue** y crea la cuenta de administrador: mientras no exista ningún usuario, cualquiera que abra la app podría crearla. Luego crea los usuarios de tu equipo desde el menú de cuenta (círculo con tus iniciales).
+### 4. Primer uso
+
+Abre la URL **en cuanto termine el despliegue** y crea la cuenta de administrador: mientras no exista ningún usuario, cualquiera que abra la app podría crearla. Luego crea los usuarios de tu equipo desde el menú de cuenta (círculo con tus iniciales).
 
 En el móvil, abre la URL y usa «Agregar a pantalla de inicio» / «Instalar app».
+
+### Notas
+
+- El plan **Hobby** (gratis) de Vercel es solo para uso personal/no comercial; para un negocio corresponde el plan Pro.
+- El límite de intentos de login se guarda en memoria de cada instancia de la función: en Vercel protege menos que en un servidor único.
+- Los datos viven en TiDB. Redesplegar, cambiar de Vercel a Render o borrar el proyecto de Vercel no los afecta.
+
+---
+
+## Alternativa: backend en Render
+
+Si prefieres el backend en Render (servidor tradicional, sin restricción comercial en el plan gratis, pero se duerme tras 15 min sin uso y tarda ~1 min en despertar):
+
+1. Render → **New → Blueprint** → el repositorio (usa `render.yaml`). Completa `DB_HOST`, `DB_USER`, `DB_PASSWORD`; `JWT_SECRET` se genera solo.
+2. Frontend en Vercel con **Root Directory:** `frontend` y la variable `VITE_API_URL` = `https://<tu-servicio>.onrender.com`.
+3. En Render, `CORS_ORIGINS` = la URL de Vercel.
 
 ---
 

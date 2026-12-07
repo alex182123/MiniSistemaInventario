@@ -26,6 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Las rutas de la API nunca se responden con la app en caché.
+        navigateFallbackDenylist: [/^\/api\//],
         // Guarda en caché el motor OCR y los modelos de idioma para uso sin conexión.
         runtimeCaching: [
           {

@@ -18,7 +18,10 @@ export const pool = mysql.createPool({
   ...conexionBase,
   database: config.db.database,
   charset: 'utf8mb4_unicode_ci',
-  connectionLimit: 10,
+  // En Vercel cada instancia de la función tiene su propio pool: pocas conexiones y se liberan pronto.
+  connectionLimit: process.env.VERCEL ? 2 : 10,
+  maxIdle: process.env.VERCEL ? 1 : 10,
+  idleTimeout: 60_000,
   waitForConnections: true,
   enableKeepAlive: true,
 });
@@ -75,8 +78,8 @@ const ESQUEMA = [
   ) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci`,
 ];
 
-/** Crea la base de datos y las tablas si no existen. Es seguro ejecutarlo en cada arranque. */
-export async function inicializarBd() {
+/** Crea la base de datos y las tablas si no existen. Nunca borra ni modifica datos existentes. */
+async function inicializarBd() {
   const con = await mysql.createConnection(conexionBase);
   try {
     await con.query(
@@ -86,6 +89,17 @@ export async function inicializarBd() {
     await con.end();
   }
   for (const sql of ESQUEMA) await pool.query(sql);
+}
+
+let inicializacion = null;
+
+/** Ejecuta inicializarBd() una sola vez por proceso (o reintenta si falló). */
+export function asegurarBd() {
+  inicializacion ??= inicializarBd().catch((err) => {
+    inicializacion = null;
+    throw err;
+  });
+  return inicializacion;
 }
 
 /** Ejecuta fn(conexion) dentro de una transacción. */

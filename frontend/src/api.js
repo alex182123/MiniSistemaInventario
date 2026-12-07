@@ -1,10 +1,12 @@
 // Cliente de la API del backend. Expone las mismas operaciones que antes hacía IndexedDB.
 // Los ids se convierten a texto para compararlos directamente con los data-id del DOM.
 
+// - VITE_API_URL definida (p. ej. backend en Render): se usa esa URL.
+// - Producción sin VITE_API_URL (Vercel): la API está en el mismo dominio, /api.
+// - Desarrollo: el backend corre en el mismo equipo, puerto 3000 (también funciona desde el móvil en la LAN).
 const BASE = (
-  import.meta.env.VITE_API_URL ||
-  // En desarrollo, el backend corre en el mismo equipo (puerto 3000). Así también funciona desde el móvil en la LAN.
-  `${location.protocol}//${location.hostname}:3000`
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.DEV ? `${location.protocol}//${location.hostname}:3000` : '')
 ).replace(/\/$/, '');
 
 const CLAVE_TOKEN = 'inventario.token';

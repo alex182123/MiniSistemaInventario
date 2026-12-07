@@ -1,0 +1,10 @@
+{
+  "name": "mini-inventario",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:all": "npm ci --prefix frontend && npm ci --prefix backend",
+    "dev:api": "npm run dev --prefix backend",
+    "dev:web": "npm run dev --prefix frontend"
+  }
+}
