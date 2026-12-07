@@ -128,7 +128,7 @@ input.error, select.error { border-color: var(--danger); }
 .fab {
   position: fixed;
   right: 20px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  bottom: calc(96px + env(safe-area-inset-bottom));
   z-index: 3;
   width: 62px;
   height: 62px;
@@ -460,3 +460,13 @@ button:disabled { opacity: 0.6; cursor: progress; }
 /* Aviso de uso no comercial */
 .aviso-legal { margin: 24px 16px 0; text-align: center; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
 .acceso-card .aviso-legal { margin: 18px 0 0; }
+/* Versión corta, siempre visible bajo las pestañas */
+.tabs .aviso-fijo {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  padding: 0 8px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.65rem;
+  opacity: 0.8;
+}
